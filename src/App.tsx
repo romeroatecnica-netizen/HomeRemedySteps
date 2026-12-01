@@ -9,7 +9,6 @@ import {
   X,
 } from 'lucide-react';
 import {EditorialSafetySection} from './components/EditorialSafetySection';
-import {MediaNetAdSlot} from './components/MediaNetAdSlot';
 import {RemedyDetailPanel} from './components/RemedyDetailPanel';
 import {RemedyThumbnailSvg} from './components/RemedyIllustrationCard';
 import {
@@ -788,14 +787,8 @@ export default function App() {
           </div>
         </section>
 
-        {/* Dedicated Media.net Slot 1 (between viewer/catalog and editorial SEO section) */}
-        <MediaNetAdSlot slotId="hrs-mid-catalog-slot" placement="mid-catalog" />
-
         {/* Contextual Affiliate Essentials + Safety Guide + Interactive FAQ + Disclaimer */}
         <EditorialSafetySection ui={ui} />
-
-        {/* Dedicated Media.net Slot 2 (bottom of page) */}
-        <MediaNetAdSlot slotId="hrs-bottom-editorial-slot" placement="bottom-editorial" />
       </main>
 
       {/* Quiet Editorial Footer */}

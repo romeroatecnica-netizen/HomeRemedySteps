@@ -15,7 +15,7 @@ export const EditorialSafetySection: React.FC<EditorialSafetySectionProps> = ({u
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   return (
-    <div className="no-print mx-auto w-full max-w-6xl space-y-10 px-4 pb-12 sm:px-6">
+    <div className="no-print mx-auto mt-8 w-full max-w-6xl space-y-10 px-4 pb-12 sm:px-6">
       {/* Contextual Affiliate Essentials Block */}
       <section
         aria-labelledby="gear-heading"
@@ -31,9 +31,10 @@ export const EditorialSafetySection: React.FC<EditorialSafetySectionProps> = ({u
             </h2>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">{ui.gearSubheading}</p>
           </div>
-          <p className="max-w-md text-xs leading-relaxed text-slate-500">
-            {ui.gearDisclosure}
-          </p>
+          <div className="max-w-md space-y-1 text-xs leading-relaxed text-slate-500">
+            <p>{ui.gearDisclosure}</p>
+            <p className="text-[11px] text-slate-400">{ui.priceNote}</p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -54,10 +55,15 @@ export const EditorialSafetySection: React.FC<EditorialSafetySectionProps> = ({u
                       className="h-full w-full transition-transform duration-200 group-hover:scale-[1.03]"
                     />
                   </div>
-                  <p className="mt-3 text-[11px] font-semibold tracking-wide text-[#B45309]">
-                    Amazon.es
-                  </p>
-                  <h3 className="mt-0.5 text-sm font-semibold leading-snug text-slate-900 group-hover:text-emerald-800">
+                  <div className="mt-3 flex items-baseline justify-between gap-2">
+                    <span className="text-[11px] font-semibold tracking-wide text-[#B45309]">
+                      Amazon.es
+                    </span>
+                    <span className="tabular-nums text-sm font-bold text-slate-900">
+                      {item.approxPrice}
+                    </span>
+                  </div>
+                  <h3 className="mt-1 text-sm font-semibold leading-snug text-slate-900 group-hover:text-emerald-800">
                     {item.name}
                   </h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-600">

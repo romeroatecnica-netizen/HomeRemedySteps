@@ -313,9 +313,14 @@ export const RemedyDetailPanel: React.FC<RemedyDetailPanelProps> = ({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="truncate text-xs font-semibold text-slate-900 group-hover:text-emerald-800">
-                      {item.name}
-                    </h4>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h4 className="truncate text-xs font-semibold text-slate-900 group-hover:text-emerald-800">
+                        {item.name}
+                      </h4>
+                      <span className="tabular-nums shrink-0 text-xs font-bold text-slate-900">
+                        {item.approxPrice}
+                      </span>
+                    </div>
                     <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600">
                       {item.useCase}
                     </p>
@@ -330,7 +335,7 @@ export const RemedyDetailPanel: React.FC<RemedyDetailPanelProps> = ({
           </div>
 
           <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
-            {ui.gearDisclosure}
+            {ui.gearDisclosure} {ui.priceNote}
           </p>
         </aside>
       )}

@@ -15,9 +15,13 @@ export const AMAZON_AFFILIATE_LINK_PROPS = {
 export function enforceAmazonEsAffiliateUrl(rawUrl: string): string {
   try {
     const trimmed = rawUrl.trim();
-    const parsed = trimmed.startsWith('http://') || trimmed.startsWith('https://')
-      ? new URL(trimmed)
-      : new URL(trimmed.startsWith('/') ? trimmed : `/s?k=${encodeURIComponent(trimmed)}`, AMAZON_ES_ORIGIN);
+    const parsed =
+      trimmed.startsWith('http://') || trimmed.startsWith('https://')
+        ? new URL(trimmed)
+        : new URL(
+            trimmed.startsWith('/') ? trimmed : `/s?k=${encodeURIComponent(trimmed)}`,
+            AMAZON_ES_ORIGIN,
+          );
 
     parsed.protocol = 'https:';
     parsed.hostname = 'www.amazon.es';
@@ -44,75 +48,81 @@ export function buildAmazonEsSearchUrl(searchQuery: string): string {
 }
 
 export type AffiliateProductId =
-  | 'amberBottles'
-  | 'teaInfuser'
-  | 'aloeGel'
-  | 'citricAcid'
-  | 'microfiber';
+  | 'electricKettle'
+  | 'aromaDiffuser'
+  | 'heatingPad'
+  | 'airFryer'
+  | 'steamCleaner';
 
 export interface AffiliateProductSpec {
   id: AffiliateProductId;
   searchQuery: string;
   href: string;
   imageSrc: string;
+  approxPrice: string;
   relatedIngredients: IngredientId[];
   relatedCategories: CategoryId[];
 }
 
 export const AFFILIATE_PRODUCT_CATALOG: Record<AffiliateProductId, AffiliateProductSpec> = {
-  amberBottles: {
-    id: 'amberBottles',
-    searchQuery: 'botellas spray vidrio ambar 500 ml',
-    href: buildAmazonEsSearchUrl('botellas spray vidrio ambar 500 ml'),
-    imageSrc: '/src/assets/images/amber_spray_bottles_1795859041730.jpg',
-    relatedIngredients: ['white_vinegar', 'lemon'],
-    relatedCategories: ['pest_freshening', 'stains_laundry', 'kitchen_limescale'],
+  electricKettle: {
+    id: 'electricKettle',
+    searchQuery: 'hervidor agua electrico acero inoxidable 1.7l',
+    href: buildAmazonEsSearchUrl('hervidor agua electrico acero inoxidable 1.7l'),
+    imageSrc: '/src/assets/images/electric_kettle_stainless_1796119612164.jpg',
+    approxPrice: '~24,99 €',
+    relatedIngredients: ['ginger', 'chamomile', 'honey', 'lemon', 'citric_acid'],
+    relatedCategories: ['throat_breathing', 'kitchen_limescale', 'digestion_sleep'],
   },
-  teaInfuser: {
-    id: 'teaInfuser',
-    searchQuery: 'infusor te acero inoxidable malla fina',
-    href: buildAmazonEsSearchUrl('infusor te acero inoxidable malla fina'),
-    imageSrc: '/src/assets/images/stainless_tea_infuser_1795859043446.jpg',
-    relatedIngredients: ['ginger', 'chamomile', 'honey', 'lemon'],
-    relatedCategories: ['throat_breathing', 'digestion_sleep'],
+  aromaDiffuser: {
+    id: 'aromaDiffuser',
+    searchQuery: 'difusor aceites esenciales humidificador ultrasonico',
+    href: buildAmazonEsSearchUrl('difusor aceites esenciales humidificador ultrasonico'),
+    imageSrc: '/src/assets/images/ultrasonic_aroma_diffuser_1796119612892.jpg',
+    approxPrice: '~22,95 €',
+    relatedIngredients: ['chamomile', 'lemon', 'ice_water'],
+    relatedCategories: ['throat_breathing', 'pest_freshening', 'digestion_sleep'],
   },
-  aloeGel: {
-    id: 'aloeGel',
-    searchQuery: 'gel aloe vera puro sin perfume',
-    href: buildAmazonEsSearchUrl('gel aloe vera puro sin perfume'),
-    imageSrc: '/src/assets/images/pure_aloe_gel_1795859043216.jpg',
-    relatedIngredients: ['aloe_vera', 'oats', 'ice_water'],
-    relatedCategories: ['skin_bites'],
+  heatingPad: {
+    id: 'heatingPad',
+    searchQuery: 'almohadilla termica electrica espalda cervical',
+    href: buildAmazonEsSearchUrl('almohadilla termica electrica espalda cervical'),
+    imageSrc: '/src/assets/images/electric_heating_pad_1796119612961.jpg',
+    approxPrice: '~29,90 €',
+    relatedIngredients: ['salt', 'oats', 'aloe_vera'],
+    relatedCategories: ['digestion_sleep', 'skin_bites'],
   },
-  citricAcid: {
-    id: 'citricAcid',
-    searchQuery: 'acido citrico bicarbonato limpieza hogar',
-    href: buildAmazonEsSearchUrl('acido citrico bicarbonato limpieza hogar'),
-    imageSrc: '/src/assets/images/citric_baking_soda_1795859044271.jpg',
-    relatedIngredients: ['citric_acid', 'baking_soda', 'salt'],
-    relatedCategories: ['kitchen_limescale', 'stains_laundry'],
+  airFryer: {
+    id: 'airFryer',
+    searchQuery: 'freidora de aire sin aceite 5.5 litros',
+    href: buildAmazonEsSearchUrl('freidora de aire sin aceite 5.5 litros'),
+    imageSrc: '/src/assets/images/digital_air_fryer_1796119614262.jpg',
+    approxPrice: '~59,99 €',
+    relatedIngredients: ['baking_soda', 'white_vinegar', 'lemon'],
+    relatedCategories: ['kitchen_limescale', 'digestion_sleep'],
   },
-  microfiber: {
-    id: 'microfiber',
-    searchQuery: 'bayetas microfibra sin pelusa cristales',
-    href: buildAmazonEsSearchUrl('bayetas microfibra sin pelusa cristales'),
-    imageSrc: '/src/assets/images/microfiber_cloths_1795859043835.jpg',
-    relatedIngredients: ['white_vinegar', 'baking_soda', 'ice_water'],
-    relatedCategories: ['stains_laundry', 'kitchen_limescale', 'skin_bites'],
+  steamCleaner: {
+    id: 'steamCleaner',
+    searchQuery: 'limpiador a vapor de mano multiusos',
+    href: buildAmazonEsSearchUrl('limpiador a vapor de mano multiusos'),
+    imageSrc: '/src/assets/images/handheld_steam_cleaner_1796119613790.jpg',
+    approxPrice: '~34,95 €',
+    relatedIngredients: ['white_vinegar', 'baking_soda', 'citric_acid'],
+    relatedCategories: ['stains_laundry', 'kitchen_limescale', 'pest_freshening'],
   },
 };
 
 const PRODUCT_PRIORITY_ORDER: AffiliateProductId[] = [
-  'teaInfuser',
-  'amberBottles',
-  'citricAcid',
-  'aloeGel',
-  'microfiber',
+  'electricKettle',
+  'aromaDiffuser',
+  'heatingPad',
+  'steamCleaner',
+  'airFryer',
 ];
 
 /**
- * Selects the most relevant Amazon.es products for a given remedy module
- * based on ingredients and category, ensuring deterministic contextual matches.
+ * Selects top-converting Amazon.es products aligned with the active remedy
+ * while maintaining broad everyday bestseller appeal.
  */
 export function getContextualAffiliateProductIds(
   remedy: RemedyModule,
@@ -130,13 +140,15 @@ export function getContextualAffiliateProductIds(
     if (spec.relatedCategories.includes(remedy.category)) {
       score += 2;
     }
-    // Scope alignment bias
-    if (remedy.scope === 'wellness' && (id === 'teaInfuser' || id === 'aloeGel')) {
+    if (
+      remedy.scope === 'wellness' &&
+      (id === 'electricKettle' || id === 'aromaDiffuser' || id === 'heatingPad')
+    ) {
       score += 1;
     }
     if (
       remedy.scope === 'household' &&
-      (id === 'amberBottles' || id === 'citricAcid' || id === 'microfiber')
+      (id === 'steamCleaner' || id === 'airFryer' || id === 'electricKettle')
     ) {
       score += 1;
     }
