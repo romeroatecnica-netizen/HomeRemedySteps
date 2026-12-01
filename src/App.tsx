@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import {EditorialSafetySection} from './components/EditorialSafetySection';
+import {LegalModal} from './components/LegalModal';
 import {RemedyDetailPanel} from './components/RemedyDetailPanel';
 import {RemedyThumbnailSvg} from './components/RemedyIllustrationCard';
 import {
@@ -20,6 +21,13 @@ import {
   syncHeadSeo,
 } from './config/seo';
 import {UI_DICTIONARY} from './data/i18n';
+import {
+  CONTACT_EMAIL,
+  LEGAL_DICTIONARY,
+  LegalSectionId,
+  getLegalSectionHash,
+  parseLegalSectionFromHash,
+} from './data/legal';
 import {ALL_REMEDIES} from './data/remedies';
 import {
   CategoryId,
@@ -95,6 +103,9 @@ export default function App() {
   const [exactMatchOnly, setExactMatchOnly] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [activeRemedyId, setActiveRemedyId] = useState<string>(() => getInitialRemedyId());
+  const [activeLegalSection, setActiveLegalSection] = useState<LegalSectionId | null>(() =>
+    typeof window === 'undefined' ? null : parseLegalSectionFromHash(window.location.hash),
+  );
   const [userState, setUserState] = useState<UserRemedyStateMap>(() => loadSavedUserState());
   const [importFeedback, setImportFeedback] = useState<{
     type: 'success' | 'error';
@@ -105,6 +116,7 @@ export default function App() {
   const detailRef = useRef<HTMLDivElement | null>(null);
 
   const ui = UI_DICTIONARY[lang];
+  const legalCopy = LEGAL_DICTIONARY[lang] ?? LEGAL_DICTIONARY.en;
   const langMeta = getLanguageMeta(lang);
 
   const activeRemedy = useMemo(
@@ -138,11 +150,57 @@ export default function App() {
     });
   }, [lang, ui, activeRemedy]);
 
+  useEffect(() => {
+    const handleHashChange = () => {
+      const legalMatch = parseLegalSectionFromHash(window.location.hash);
+      if (legalMatch) {
+        setActiveLegalSection(legalMatch);
+        return;
+      }
+      setActiveLegalSection(null);
+      const cleanHash = window.location.hash.replace(/^#/, '');
+      if (cleanHash) {
+        const matched = ALL_REMEDIES.find((r) => r.slug === cleanHash || r.id === cleanHash);
+        if (matched) {
+          setActiveRemedyId(matched.id);
+        }
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const openLegalSection = (section: LegalSectionId) => {
+    setActiveLegalSection(section);
+    if (typeof window !== 'undefined') {
+      const nextSearch = lang === 'en' ? '' : `?lang=${lang}`;
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${nextSearch}${getLegalSectionHash(section)}`,
+      );
+    }
+  };
+
+  const closeLegalModal = () => {
+    setActiveLegalSection(null);
+    if (typeof window !== 'undefined') {
+      const nextSearch = lang === 'en' ? '' : `?lang=${lang}`;
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${nextSearch}#${activeRemedy.slug}`,
+      );
+    }
+  };
+
   const handleLanguageChange = (nextLang: LangCode) => {
     setLang(nextLang);
     if (typeof window !== 'undefined') {
       const nextSearch = nextLang === 'en' ? '' : `?lang=${nextLang}`;
-      const nextHash = `#${activeRemedy.slug}`;
+      const nextHash = activeLegalSection
+        ? getLegalSectionHash(activeLegalSection)
+        : `#${activeRemedy.slug}`;
       window.history.replaceState(null, '', `${window.location.pathname}${nextSearch}${nextHash}`);
     }
   };
@@ -791,43 +849,86 @@ export default function App() {
         <EditorialSafetySection ui={ui} />
       </main>
 
-      {/* Quiet Editorial Footer */}
+      {/* Quiet Editorial Footer with Legal, AdSense Privacy, Cookies & Contact Links */}
       <footer className="no-print border-t border-[#E2E8F0] bg-white py-8">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="font-display text-sm font-semibold text-slate-900">
-              HomeRemedySteps
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {ui.footerLinksLabel}:{' '}
-              <a
-                href={`${CANONICAL_ORIGIN}/`}
-                className="text-emerald-700 hover:underline"
-              >
-                {CANONICAL_ORIGIN}
-              </a>
-            </p>
+        <div className="mx-auto max-w-6xl space-y-5 px-4 sm:px-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="font-display text-sm font-semibold text-slate-900">
+                HomeRemedySteps
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {ui.footerLinksLabel}:{' '}
+                <a
+                  href={`${CANONICAL_ORIGIN}/`}
+                  className="text-emerald-700 hover:underline"
+                >
+                  {CANONICAL_ORIGIN}
+                </a>
+                <span className="mx-2 text-slate-300" aria-hidden="true">
+                  ·
+                </span>
+                <a
+                  href={`mailto:${CONTACT_EMAIL}`}
+                  className="text-slate-600 hover:text-emerald-700 hover:underline"
+                >
+                  {CONTACT_EMAIL}
+                </a>
+              </p>
+            </div>
+
+            {/* Legal & Contact Footer Links */}
+            <nav
+              aria-label="Legal and contact links"
+              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-700"
+            >
+              {(['privacy', 'cookies', 'legal', 'contact'] as const).map((sectionId) => (
+                <a
+                  key={sectionId}
+                  href={getLegalSectionHash(sectionId)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    openLegalSection(sectionId);
+                  }}
+                  className="hover:text-emerald-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+                >
+                  {legalCopy.labels[sectionId]}
+                </a>
+              ))}
+            </nav>
           </div>
 
-          <div className="flex flex-wrap gap-3 text-xs text-slate-600">
-            {SUPPORTED_LANGUAGES.map((item) => (
-              <a
-                key={item.code}
-                href={getCanonicalUrl(item.code)}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleLanguageChange(item.code);
-                }}
-                className={`hover:text-emerald-700 ${
-                  item.code === lang ? 'font-semibold text-emerald-700 underline underline-offset-4' : ''
-                }`}
-              >
-                {item.nativeName}
-              </a>
-            ))}
+          <div className="flex flex-col gap-3 border-t border-slate-200/80 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-slate-500">{legalCopy.footerCopyright}</p>
+
+            <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+              {SUPPORTED_LANGUAGES.map((item) => (
+                <a
+                  key={item.code}
+                  href={getCanonicalUrl(item.code)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleLanguageChange(item.code);
+                  }}
+                  className={`hover:text-emerald-700 ${
+                    item.code === lang ? 'font-semibold text-emerald-700 underline underline-offset-4' : ''
+                  }`}
+                >
+                  {item.nativeName}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </footer>
+
+      <LegalModal
+        activeSection={activeLegalSection}
+        lang={lang}
+        dir={langMeta.dir}
+        onSelectSection={openLegalSection}
+        onClose={closeLegalModal}
+      />
     </div>
   );
 }
