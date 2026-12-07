@@ -1,10 +1,11 @@
 import React, {useEffect, useState} from 'react';
-import {Check, Copy, ExternalLink, Mail, Shield, X} from 'lucide-react';
+import {Check, Copy, ExternalLink, Mail, Shield, SlidersHorizontal, X} from 'lucide-react';
 import {
   CONTACT_EMAIL,
   LEGAL_DICTIONARY,
   LegalSectionId,
-  getLegalSectionHash,
+  SUPPORT_EMAIL,
+  getLegalPageQueryParam,
 } from '../data/legal';
 import {LangCode} from '../types/remedy';
 
@@ -13,21 +14,35 @@ interface LegalModalProps {
   lang: LangCode;
   dir: 'ltr' | 'rtl';
   onSelectSection: (section: LegalSectionId) => void;
+  onOpenCookieSettings: () => void;
   onClose: () => void;
 }
 
-const SECTION_ORDER: LegalSectionId[] = ['privacy', 'cookies', 'legal', 'contact'];
+const SECTION_ORDER: LegalSectionId[] = [
+  'about',
+  'privacy',
+  'cookies',
+  'legal',
+  'contact',
+];
 
 export const LegalModal: React.FC<LegalModalProps> = ({
   activeSection,
   lang,
   dir,
   onSelectSection,
+  onOpenCookieSettings,
   onClose,
 }) => {
   const [emailCopied, setEmailCopied] = useState(false);
+  const [name, setName] = useState('');
+  const [topicIndex, setTopicIndex] = useState(0);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [formFeedback, setFormFeedback] = useState<{
+    type: 'error' | 'success';
+    text: string;
+  } | null>(null);
 
   const copy = LEGAL_DICTIONARY[lang] ?? LEGAL_DICTIONARY.en;
 
@@ -58,9 +73,36 @@ export const LegalModal: React.FC<LegalModalProps> = ({
     }
   };
 
-  const mailtoHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-    subject.trim() || copy.subjectPlaceholder,
-  )}&body=${encodeURIComponent(message.trim())}`;
+  const buildPageHref = (sectionId: LegalSectionId) => {
+    const prefix = lang === 'en' ? '?' : `?lang=${lang}&`;
+    return `${prefix}page=${getLegalPageQueryParam(sectionId)}`;
+  };
+
+  const selectedTopic = copy.topics[topicIndex] ?? copy.topics[0];
+
+  const handleContactSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!message.trim()) {
+      setFormFeedback({type: 'error', text: copy.formValidationError});
+      return;
+    }
+    const composedSubject = `[${selectedTopic}] ${subject.trim() || copy.subjectPlaceholder}`;
+    const composedBody = [
+      name.trim() ? `${copy.nameLabel}: ${name.trim()}` : null,
+      `${copy.topicLabel}: ${selectedTopic}`,
+      '',
+      message.trim(),
+    ]
+      .filter((line) => line !== null)
+      .join('\n');
+
+    const mailtoUrl = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+      composedSubject,
+    )}&body=${encodeURIComponent(composedBody)}`;
+
+    setFormFeedback({type: 'success', text: copy.formSentNotice});
+    window.location.href = mailtoUrl;
+  };
 
   return (
     <div
@@ -75,7 +117,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         className="relative flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header + Section Switcher Tabs */}
+        {/* Modal Header + 5 Trust Tabs */}
         <div className="border-b border-slate-200 bg-[#F8FAFC] px-5 pt-4 pb-3 sm:px-6">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-emerald-700">
@@ -95,16 +137,13 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             </button>
           </div>
 
-          <nav
-            aria-label="Legal navigation"
-            className="mt-3 flex flex-wrap gap-1.5"
-          >
+          <nav aria-label="Trust and legal navigation" className="mt-3 flex flex-wrap gap-1.5">
             {SECTION_ORDER.map((sectionId) => {
               const isCurrent = activeSection === sectionId;
               return (
                 <a
                   key={sectionId}
-                  href={getLegalSectionHash(sectionId)}
+                  href={buildPageHref(sectionId)}
                   onClick={(e) => {
                     e.preventDefault();
                     onSelectSection(sectionId);
@@ -123,8 +162,49 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           </nav>
         </div>
 
-        {/* Scrollable Legal Content */}
+        {/* Scrollable Content */}
         <div className="overflow-y-auto px-5 py-5 text-sm leading-relaxed text-slate-700 sm:px-6">
+          {activeSection === 'about' && (
+            <div className="space-y-4">
+              <div>
+                <h2
+                  id="legal-modal-title"
+                  className="font-display text-xl font-bold text-slate-900"
+                >
+                  {copy.sections.about.title}
+                </h2>
+                <p className="mt-1 text-xs font-medium text-emerald-700">
+                  {copy.sections.about.subtitle}
+                </p>
+              </div>
+
+              {copy.sections.about.paragraphs.map((p, idx) => (
+                <p key={idx}>{p}</p>
+              ))}
+
+              <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+                <h3 className="font-display text-sm font-semibold text-slate-900">
+                  {copy.sections.about.pillarsTitle}
+                </h3>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {copy.sections.about.pillars.map((pillar, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-lg border border-slate-200 bg-white p-3"
+                    >
+                      <h4 className="text-xs font-semibold text-emerald-800">
+                        {pillar.label}
+                      </h4>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                        {pillar.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {activeSection === 'privacy' && (
             <div className="space-y-4">
               <div>
@@ -215,6 +295,22 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   </div>
                 ))}
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/45 p-4">
+                <p className="max-w-md text-xs leading-relaxed text-slate-700">
+                  {copy.sections.cookies.tcfNote}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenCookieSettings();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0F766E] whitespace-nowrap"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{copy.sections.cookies.manageCookiesLabel}</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -226,8 +322,26 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               >
                 {copy.sections.legal.title}
               </h2>
+
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+                <h3 className="text-xs font-semibold text-slate-900">
+                  {copy.sections.legal.identityHeading}
+                </h3>
+                <dl className="mt-2.5 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                  {copy.sections.legal.identityItems.map((row, idx) => (
+                    <div key={idx} className="rounded-lg bg-white p-2.5 border border-slate-200/80">
+                      <dt className="font-semibold text-slate-700">{row.label}</dt>
+                      <dd className="mt-0.5 text-slate-600 break-words">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
               {copy.sections.legal.paragraphs.map((p, idx) => (
-                <p key={idx} className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs leading-relaxed text-slate-700">
+                <p
+                  key={idx}
+                  className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs leading-relaxed text-slate-700"
+                >
                   {p}
                 </p>
               ))}
@@ -245,17 +359,26 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <p>{copy.sections.contact.intro}</p>
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/45 p-4">
-                <div>
+                <div className="space-y-1">
                   <p className="text-xs font-medium text-slate-600">
                     {copy.contactEmailLabel}
                   </p>
                   <a
                     href={`mailto:${CONTACT_EMAIL}`}
-                    className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800 hover:underline"
                   >
                     <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{CONTACT_EMAIL}</span>
                   </a>
+                  <p className="text-[11px] text-slate-500">
+                    {copy.supportEmailLabel}:{' '}
+                    <a
+                      href={`mailto:${SUPPORT_EMAIL}`}
+                      className="font-medium text-slate-700 hover:text-emerald-700 hover:underline"
+                    >
+                      {SUPPORT_EMAIL}
+                    </a>
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -282,8 +405,51 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 ))}
               </ul>
 
-              <div className="space-y-3 border-t border-slate-200 pt-4">
+              <form
+                onSubmit={handleContactSubmit}
+                className="space-y-3 border-t border-slate-200 pt-4"
+              >
                 <p className="text-xs text-slate-500">{copy.sections.contact.note}</p>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-xs font-medium text-slate-700"
+                    >
+                      {copy.nameLabel}
+                    </label>
+                    <input
+                      id="contact-name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={copy.namePlaceholder}
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="contact-topic"
+                      className="block text-xs font-medium text-slate-700"
+                    >
+                      {copy.topicLabel}
+                    </label>
+                    <select
+                      id="contact-topic"
+                      value={topicIndex}
+                      onChange={(e) => setTopicIndex(Number(e.target.value))}
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-slate-900 focus:border-emerald-700 focus:bg-white focus:outline-none"
+                    >
+                      {copy.topics.map((topic, idx) => (
+                        <option key={idx} value={idx}>
+                          {topic}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
                 <div>
                   <label
                     htmlFor="contact-subject"
@@ -300,6 +466,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:bg-white focus:outline-none"
                   />
                 </div>
+
                 <div>
                   <label
                     htmlFor="contact-message"
@@ -310,20 +477,40 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   <textarea
                     id="contact-message"
                     rows={3}
+                    required
                     value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    onChange={(e) => {
+                      setMessage(e.target.value);
+                      if (formFeedback) {
+                        setFormFeedback(null);
+                      }
+                    }}
                     placeholder={copy.messagePlaceholder}
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:bg-white focus:outline-none"
                   />
                 </div>
-                <a
-                  href={mailtoHref}
+
+                {formFeedback && (
+                  <p
+                    role="status"
+                    className={`rounded-lg px-3 py-2 text-xs font-medium ${
+                      formFeedback.type === 'error'
+                        ? 'bg-amber-50 text-amber-900 border border-amber-200'
+                        : 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                    }`}
+                  >
+                    {formFeedback.text}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
                   className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0F766E]"
                 >
                   <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{copy.openMailClientLabel}</span>
-                </a>
-              </div>
+                </button>
+              </form>
             </div>
           )}
         </div>

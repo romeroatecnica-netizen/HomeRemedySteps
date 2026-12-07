@@ -8,6 +8,12 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import {
+  CookieConsentBanner,
+  ConsentChoice,
+  applyConsentPreference,
+  loadSavedConsent,
+} from './components/CookieConsentBanner';
 import {EditorialSafetySection} from './components/EditorialSafetySection';
 import {LegalModal} from './components/LegalModal';
 import {RemedyDetailPanel} from './components/RemedyDetailPanel';
@@ -20,13 +26,14 @@ import {
   getLanguageMeta,
   syncHeadSeo,
 } from './config/seo';
+import {EDITORIAL_GUIDE_COPY} from './data/editorial';
 import {UI_DICTIONARY} from './data/i18n';
 import {
   CONTACT_EMAIL,
   LEGAL_DICTIONARY,
   LegalSectionId,
-  getLegalSectionHash,
-  parseLegalSectionFromHash,
+  getLegalPageQueryParam,
+  parseLegalSectionFromUrl,
 } from './data/legal';
 import {ALL_REMEDIES} from './data/remedies';
 import {
@@ -104,7 +111,15 @@ export default function App() {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [activeRemedyId, setActiveRemedyId] = useState<string>(() => getInitialRemedyId());
   const [activeLegalSection, setActiveLegalSection] = useState<LegalSectionId | null>(() =>
-    typeof window === 'undefined' ? null : parseLegalSectionFromHash(window.location.hash),
+    typeof window === 'undefined'
+      ? null
+      : parseLegalSectionFromUrl(window.location.search, window.location.hash),
+  );
+  const [savedConsent, setSavedConsent] = useState<ConsentChoice | null>(() =>
+    loadSavedConsent(),
+  );
+  const [cookieBannerVisible, setCookieBannerVisible] = useState<boolean>(
+    () => loadSavedConsent() === null,
   );
   const [userState, setUserState] = useState<UserRemedyStateMap>(() => loadSavedUserState());
   const [importFeedback, setImportFeedback] = useState<{
@@ -117,6 +132,7 @@ export default function App() {
 
   const ui = UI_DICTIONARY[lang];
   const legalCopy = LEGAL_DICTIONARY[lang] ?? LEGAL_DICTIONARY.en;
+  const editorialCopy = EDITORIAL_GUIDE_COPY[lang] ?? EDITORIAL_GUIDE_COPY.en;
   const langMeta = getLanguageMeta(lang);
 
   const activeRemedy = useMemo(
@@ -151,8 +167,11 @@ export default function App() {
   }, [lang, ui, activeRemedy]);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      const legalMatch = parseLegalSectionFromHash(window.location.hash);
+    const syncFromLocation = () => {
+      const legalMatch = parseLegalSectionFromUrl(
+        window.location.search,
+        window.location.hash,
+      );
       if (legalMatch) {
         setActiveLegalSection(legalMatch);
         return;
@@ -166,26 +185,38 @@ export default function App() {
         }
       }
     };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('hashchange', syncFromLocation);
+    window.addEventListener('popstate', syncFromLocation);
+    return () => {
+      window.removeEventListener('hashchange', syncFromLocation);
+      window.removeEventListener('popstate', syncFromLocation);
+    };
   }, []);
+
+  const buildPageSearch = (nextLang: LangCode, pageSection: LegalSectionId | null) => {
+    const params = new URLSearchParams();
+    if (nextLang !== 'en') {
+      params.set('lang', nextLang);
+    }
+    if (pageSection) {
+      params.set('page', getLegalPageQueryParam(pageSection));
+    }
+    const qs = params.toString();
+    return qs ? `?${qs}` : '';
+  };
 
   const openLegalSection = (section: LegalSectionId) => {
     setActiveLegalSection(section);
     if (typeof window !== 'undefined') {
-      const nextSearch = lang === 'en' ? '' : `?lang=${lang}`;
-      window.history.replaceState(
-        null,
-        '',
-        `${window.location.pathname}${nextSearch}${getLegalSectionHash(section)}`,
-      );
+      const nextSearch = buildPageSearch(lang, section);
+      window.history.replaceState(null, '', `${window.location.pathname}${nextSearch}`);
     }
   };
 
   const closeLegalModal = () => {
     setActiveLegalSection(null);
     if (typeof window !== 'undefined') {
-      const nextSearch = lang === 'en' ? '' : `?lang=${lang}`;
+      const nextSearch = buildPageSearch(lang, null);
       window.history.replaceState(
         null,
         '',
@@ -194,13 +225,17 @@ export default function App() {
     }
   };
 
+  const handleConsentSelection = (choice: ConsentChoice) => {
+    applyConsentPreference(choice);
+    setSavedConsent(choice);
+    setCookieBannerVisible(false);
+  };
+
   const handleLanguageChange = (nextLang: LangCode) => {
     setLang(nextLang);
     if (typeof window !== 'undefined') {
-      const nextSearch = nextLang === 'en' ? '' : `?lang=${nextLang}`;
-      const nextHash = activeLegalSection
-        ? getLegalSectionHash(activeLegalSection)
-        : `#${activeRemedy.slug}`;
+      const nextSearch = buildPageSearch(nextLang, activeLegalSection);
+      const nextHash = activeLegalSection ? '' : `#${activeRemedy.slug}`;
       window.history.replaceState(null, '', `${window.location.pathname}${nextSearch}${nextHash}`);
     }
   };
@@ -453,7 +488,7 @@ export default function App() {
             HomeRemedySteps
           </a>
 
-          {/* Zone 2: 4 concise single-line navigation links */}
+          {/* Zone 2: Concise single-line navigation links */}
           <nav
             aria-label="Primary navigation"
             className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
@@ -475,6 +510,16 @@ export default function App() {
               className="hover:text-emerald-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               {ui.navSafety}
+            </a>
+            <a
+              href={buildPageSearch(lang, 'about') || '?page=about'}
+              onClick={(e) => {
+                e.preventDefault();
+                openLegalSection('about');
+              }}
+              className="hover:text-emerald-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              {editorialCopy.navAbout}
             </a>
             <a
               href="#saved-notes"
@@ -845,12 +890,16 @@ export default function App() {
           </div>
         </section>
 
-        {/* Contextual Affiliate Essentials + Safety Guide + Interactive FAQ + Disclaimer */}
-        <EditorialSafetySection ui={ui} />
+        {/* Editorial Guide + About Summary + Safety Guide + FAQ + Discrete Companion Shelf */}
+        <EditorialSafetySection
+          ui={ui}
+          lang={lang}
+          onOpenLegalSection={openLegalSection}
+        />
       </main>
 
-      {/* Quiet Editorial Footer with Legal, AdSense Privacy, Cookies & Contact Links */}
-      <footer className="no-print border-t border-[#E2E8F0] bg-white py-8">
+      {/* Quiet Editorial Footer with About, Legal, AdSense Privacy, Cookies & Contact Links */}
+      <footer className="no-print border-t border-[#E2E8F0] bg-white py-8 pb-24 sm:pb-16">
         <div className="mx-auto max-w-6xl space-y-5 px-4 sm:px-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
@@ -877,24 +926,33 @@ export default function App() {
               </p>
             </div>
 
-            {/* Legal & Contact Footer Links */}
+            {/* Trust, About, Legal & Contact Footer Links */}
             <nav
-              aria-label="Legal and contact links"
+              aria-label="About, legal and contact links"
               className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-700"
             >
-              {(['privacy', 'cookies', 'legal', 'contact'] as const).map((sectionId) => (
-                <a
-                  key={sectionId}
-                  href={getLegalSectionHash(sectionId)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    openLegalSection(sectionId);
-                  }}
-                  className="hover:text-emerald-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
-                >
-                  {legalCopy.labels[sectionId]}
-                </a>
-              ))}
+              {(['about', 'privacy', 'cookies', 'legal', 'contact'] as const).map(
+                (sectionId) => (
+                  <a
+                    key={sectionId}
+                    href={buildPageSearch(lang, sectionId)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      openLegalSection(sectionId);
+                    }}
+                    className="hover:text-emerald-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+                  >
+                    {legalCopy.labels[sectionId]}
+                  </a>
+                ),
+              )}
+              <button
+                type="button"
+                onClick={() => setCookieBannerVisible(true)}
+                className="text-slate-600 hover:text-emerald-700 hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+              >
+                {editorialCopy.cookieBanner.footerButton}
+              </button>
             </nav>
           </div>
 
@@ -911,7 +969,9 @@ export default function App() {
                     handleLanguageChange(item.code);
                   }}
                   className={`hover:text-emerald-700 ${
-                    item.code === lang ? 'font-semibold text-emerald-700 underline underline-offset-4' : ''
+                    item.code === lang
+                      ? 'font-semibold text-emerald-700 underline underline-offset-4'
+                      : ''
                   }`}
                 >
                   {item.nativeName}
@@ -927,7 +987,19 @@ export default function App() {
         lang={lang}
         dir={langMeta.dir}
         onSelectSection={openLegalSection}
+        onOpenCookieSettings={() => setCookieBannerVisible(true)}
         onClose={closeLegalModal}
+      />
+
+      <CookieConsentBanner
+        isOpen={cookieBannerVisible}
+        lang={lang}
+        dir={langMeta.dir}
+        onAcceptAll={() => handleConsentSelection('all')}
+        onEssentialOnly={() => handleConsentSelection('essential')}
+        onOpenLegalSection={openLegalSection}
+        onClose={() => setCookieBannerVisible(false)}
+        canDismiss={savedConsent !== null}
       />
     </div>
   );

@@ -1,86 +1,142 @@
-import React, {useState} from 'react';
-import {AlertTriangle, ChevronDown, ExternalLink, ShieldCheck} from 'lucide-react';
+import React from 'react';
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  Info,
+  ShieldCheck,
+} from 'lucide-react';
 import {
   AMAZON_AFFILIATE_LINK_PROPS,
   enforceAmazonEsAffiliateUrl,
 } from '../config/affiliate';
+import {EDITORIAL_GUIDE_COPY} from '../data/editorial';
 import {UiDictionary} from '../data/i18n';
+import {LegalSectionId, getLegalPageQueryParam} from '../data/legal';
+import {LangCode} from '../types/remedy';
 import {ProductThumbnail} from './ProductThumbnail';
 
 interface EditorialSafetySectionProps {
   ui: UiDictionary;
+  lang: LangCode;
+  onOpenLegalSection: (section: LegalSectionId) => void;
 }
 
-export const EditorialSafetySection: React.FC<EditorialSafetySectionProps> = ({ui}) => {
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+export const EditorialSafetySection: React.FC<EditorialSafetySectionProps> = ({
+  ui,
+  lang,
+  onOpenLegalSection,
+}) => {
+  const editorial = EDITORIAL_GUIDE_COPY[lang] ?? EDITORIAL_GUIDE_COPY.en;
+  const aboutHref = `${lang === 'en' ? '?' : `?lang=${lang}&`}page=${getLegalPageQueryParam('about')}`;
 
   return (
     <div className="no-print mx-auto mt-8 w-full max-w-6xl space-y-10 px-4 pb-12 sm:px-6">
-      {/* Contextual Affiliate Essentials Block */}
+      {/* Structured Original Editorial Guide (300–600 words in initial DOM with h2/h3 hierarchy) */}
       <section
-        aria-labelledby="gear-heading"
+        id="how-it-works"
+        aria-labelledby="editorial-guide-heading"
         className="rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-8"
       >
-        <div className="mb-5 flex flex-col gap-2 border-b border-slate-200 pb-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h2
-              id="gear-heading"
-              className="font-display text-xl font-semibold text-slate-900 headline-balance"
-            >
-              {ui.gearHeading}
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">{ui.gearSubheading}</p>
+        <div className="border-b border-slate-200 pb-5">
+          <div className="flex items-center gap-2 text-emerald-700">
+            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="text-xs font-semibold tracking-wide text-emerald-800">
+              HomeRemedySteps · bastelar.com
+            </span>
           </div>
-          <div className="max-w-md space-y-1 text-xs leading-relaxed text-slate-500">
-            <p>{ui.gearDisclosure}</p>
-            <p className="text-[11px] text-slate-400">{ui.priceNote}</p>
+          <h2
+            id="editorial-guide-heading"
+            className="mt-2 font-display text-2xl font-semibold text-slate-900 headline-balance"
+          >
+            {editorial.guideHeading}
+          </h2>
+          <p className="mt-2.5 max-w-4xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            {editorial.guideIntro}
+          </p>
+        </div>
+
+        {/* Step-by-step How-To */}
+        <div className="mt-6">
+          <h3 className="font-display text-base font-semibold text-slate-900">
+            {editorial.howToHeading}
+          </h3>
+          <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {editorial.howToSteps.map((step, idx) => (
+              <div
+                key={idx}
+                className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4"
+              >
+                <h4 className="text-sm font-semibold text-slate-900">{step.title}</h4>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  {step.detail}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {ui.gearItems.map((item) => {
-            const safeHref = enforceAmazonEsAffiliateUrl(item.href);
-            return (
-              <a
-                key={item.id}
-                href={safeHref}
-                {...AMAZON_AFFILIATE_LINK_PROPS}
-                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors duration-150 hover:border-emerald-700/40 hover:bg-emerald-50/25"
+        {/* Practical Everyday Examples */}
+        <div className="mt-7 border-t border-slate-200 pt-6">
+          <h3 className="font-display text-base font-semibold text-slate-900">
+            {editorial.examplesHeading}
+          </h3>
+          <div className="mt-3.5 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {editorial.examples.map((example, idx) => (
+              <article
+                key={idx}
+                className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4"
               >
-                <div>
-                  <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200/80 bg-white">
-                    <ProductThumbnail
-                      src={item.imageSrc}
-                      alt={item.name}
-                      className="h-full w-full transition-transform duration-200 group-hover:scale-[1.03]"
-                    />
-                  </div>
-                  <div className="mt-3 flex items-baseline justify-between gap-2">
-                    <span className="text-[11px] font-semibold tracking-wide text-[#B45309]">
-                      Amazon.es
-                    </span>
-                    <span className="tabular-nums text-sm font-bold text-slate-900">
-                      {item.approxPrice}
-                    </span>
-                  </div>
-                  <h3 className="mt-1 text-sm font-semibold leading-snug text-slate-900 group-hover:text-emerald-800">
-                    {item.name}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                    {item.useCase}
-                  </p>
+                <div className="flex items-start gap-2">
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                    aria-hidden="true"
+                  />
+                  <h4 className="text-sm font-semibold leading-snug text-slate-900">
+                    {example.title}
+                  </h4>
                 </div>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap">
-                  <span>{item.cta}</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </a>
-            );
-          })}
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                  {example.body}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        {/* E-E-A-T About & Editorial Verification Summary visible in initial DOM */}
+        <div
+          id="about-summary"
+          className="mt-7 rounded-xl border border-emerald-200/80 bg-emerald-50/35 p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-emerald-800">
+              <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <h3 className="font-display text-base font-semibold text-slate-900">
+                {editorial.aboutSummaryHeading}
+              </h3>
+            </div>
+            <a
+              href={aboutHref}
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenLegalSection('about');
+              }}
+              className="text-xs font-semibold text-emerald-700 underline underline-offset-4 hover:text-emerald-900 whitespace-nowrap"
+            >
+              {editorial.readFullAboutLabel}
+            </a>
+          </div>
+          <div className="mt-2.5 space-y-2 text-sm leading-relaxed text-slate-700">
+            {editorial.aboutSummaryParagraphs.map((paragraph, idx) => (
+              <p key={idx}>{paragraph}</p>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Editorial SEO Safety & Compatibility Guide */}
+      {/* Editorial SEO Safety, Compatibility Guide & All-Visible FAQ */}
       <section
         id="safety-guide"
         aria-labelledby="editorial-safety-heading"
@@ -154,42 +210,91 @@ export const EditorialSafetySection: React.FC<EditorialSafetySectionProps> = ({u
           </article>
         </div>
 
-        {/* Interactive Expandable FAQ */}
+        {/* Full Indexable FAQ directly visible in initial DOM */}
         <div className="mt-8 border-t border-slate-200 pt-6">
           <h3 className="font-display text-lg font-semibold text-slate-900">{ui.faqTitle}</h3>
-          <div className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-[#F8FAFC]">
-            {ui.faqs.map((faq, idx) => {
-              const isOpen = openFaqIndex === idx;
-              return (
-                <div key={idx} className="px-5 py-4">
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 text-start text-sm font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                  >
-                    <span>{faq.question}</span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-150 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  {isOpen && (
-                    <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-slate-600">
-                      {faq.answer}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {ui.faqs.map((faq, idx) => (
+              <article
+                key={idx}
+                className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4"
+              >
+                <h4 className="text-sm font-semibold text-slate-900">{faq.question}</h4>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  {faq.answer}
+                </p>
+              </article>
+            ))}
           </div>
         </div>
 
         {/* Transparent Informational Disclaimer */}
         <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50/60 px-5 py-4 text-xs leading-relaxed text-amber-900">
           {ui.disclaimer}
+        </div>
+      </section>
+
+      {/* Discrete, Well-Integrated Affiliate Companion Shelf (below editorial content) */}
+      <section
+        aria-labelledby="gear-heading"
+        className="rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-8"
+      >
+        <div className="mb-5 flex flex-col gap-2 border-b border-slate-200 pb-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2
+              id="gear-heading"
+              className="font-display text-lg font-semibold text-slate-900 headline-balance"
+            >
+              {ui.gearHeading}
+            </h2>
+            <p className="mt-1 max-w-2xl text-xs sm:text-sm text-slate-600">{ui.gearSubheading}</p>
+          </div>
+          <div className="max-w-md space-y-1 text-xs leading-relaxed text-slate-500">
+            <p>{ui.gearDisclosure}</p>
+            <p className="text-[11px] text-slate-400">{ui.priceNote}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {ui.gearItems.map((item) => {
+            const safeHref = enforceAmazonEsAffiliateUrl(item.href);
+            return (
+              <a
+                key={item.id}
+                href={safeHref}
+                {...AMAZON_AFFILIATE_LINK_PROPS}
+                className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors duration-150 hover:border-emerald-700/40 hover:bg-emerald-50/25"
+              >
+                <div>
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200/80 bg-white">
+                    <ProductThumbnail
+                      src={item.imageSrc}
+                      alt={item.name}
+                      className="h-full w-full transition-transform duration-200 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="mt-3 flex items-baseline justify-between gap-2">
+                    <span className="text-[11px] font-semibold tracking-wide text-[#B45309]">
+                      Amazon.es
+                    </span>
+                    <span className="tabular-nums text-sm font-bold text-slate-900">
+                      {item.approxPrice}
+                    </span>
+                  </div>
+                  <h3 className="mt-1 text-sm font-semibold leading-snug text-slate-900 group-hover:text-emerald-800">
+                    {item.name}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                    {item.useCase}
+                  </p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap">
+                  <span>{item.cta}</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </a>
+            );
+          })}
         </div>
       </section>
     </div>
